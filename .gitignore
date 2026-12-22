@@ -15,3 +15,5 @@ __pycache__/
 # Models
 models/*.pkl
 models/*.joblib
+!models/extra_trees_forecaster_compressed.joblib
+!models/feature_columns.joblib
