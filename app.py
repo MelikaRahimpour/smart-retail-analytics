@@ -48,75 +48,59 @@ model, feature_columns = load_model_artifacts()
 
 
 # Dashboard title
-st.title("Smart Retail Analytics & Demand Forecasting")
+st.title("Smart Retail Analytics")
+st.caption("Sales Analysis & 7-Day Demand Forecasting")
 
-st.write(
-    "An interactive dashboard for retail sales analysis "
-    "and 7-day demand forecasting."
-)
+# Keep technical information in an expandable section
+with st.expander("Project & Model Details"):
 
-st.divider()
+    st.subheader("Project Overview")
+    st.write(
+        "An interactive retail analytics dashboard "
+        "powered by an Extra Trees forecasting model."
+    )
 
-# Project information
-st.subheader("Project Overview")
+    st.subheader("Model Information")
+    st.write("Model:", type(model).__name__)
+    st.write("Number of features:", len(feature_columns))
+    st.write("Overall Test MAE: 59.02")
 
-st.write(
-    "This project uses machine learning to analyze "
-    "historical retail sales and forecast future demand."
-)
+    st.subheader("Dataset Information")
+    st.write("Total records:", f"{len(forecast_data):,}")
+    st.write(
+        "Available stores:",
+        forecast_data["store_nbr"].nunique()
+    )
+    st.write(
+        "Product families:",
+        forecast_data["family"].nunique()
+    )
 
-# Display key information
-col1, col2, col3 = st.columns(3)
+# Sidebar filters
+with st.sidebar:
+    st.title("Retail Intelligence")
 
-with col1:
-    st.metric("Stores Analyzed", 5)
+    st.caption(
+        "Explore sales performance and demand forecasts."
+    )
 
-with col2:
-    st.metric("Forecast Horizon", "7 Days")
+    st.divider()
 
-with col3:
-    st.metric("Test MAE", "59.02")
+    st.subheader("Filters")
 
-st.divider()
+    selected_store = st.selectbox(
+        "Store",
+        options=sorted(forecast_data["store_nbr"].unique())
+    )
 
-st.subheader("Forecasting Model")
+    selected_family = st.selectbox(
+        "Product Family",
+        options=sorted(forecast_data["family"].unique())
+    )
 
-st.success("Extra Trees model loaded successfully!")
+    st.divider()
 
-st.write("Model:", type(model).__name__)
-st.write("Number of features:", len(feature_columns))
-
-st.divider()
-
-st.subheader("Forecasting Dataset")
-
-st.write("Total records:", f"{len(forecast_data):,}")
-
-st.write(
-    "Available stores:",
-    sorted(forecast_data["store_nbr"].unique().tolist())
-)
-
-st.write(
-    "Product families:",
-    forecast_data["family"].nunique()
-)
-
-st.divider()
-
-st.subheader("Explore Store and Product Data")
-
-# Store selection
-selected_store = st.selectbox(
-    "Select a Store",
-    options=sorted(forecast_data["store_nbr"].unique())
-)
-
-# Product family selection
-selected_family = st.selectbox(
-    "Select a Product Family",
-    options=sorted(forecast_data["family"].unique())
-)
+    st.caption("Powered by Extra Trees Regression")
 
 # Filter the dataset
 filtered_data = forecast_data[
@@ -124,11 +108,6 @@ filtered_data = forecast_data[
     (forecast_data["family"] == selected_family)
 ].copy()
 
-# Show the number of matching records
-st.write(
-    "Matching records:",
-    f"{len(filtered_data):,}"
-)
 
 # Prepare unique daily sales observations
 daily_sales = (
@@ -143,29 +122,48 @@ total_sales = daily_sales["target_sales"].sum()
 average_daily_sales = daily_sales["target_sales"].mean()
 max_daily_sales = daily_sales["target_sales"].max()
 
-# Display sales KPIs
-st.subheader("Sales Summary")
+# Display sales KPIs in bordered cards
+st.subheader("Sales Overview")
 
 col1, col2, col3 = st.columns(3)
 
 with col1:
-    st.metric("Total Sales", f"{total_sales:,.0f}")
+    with st.container(border=True):
+        st.metric(
+            "Total Sales",
+            f"{total_sales:,.0f}"
+        )
 
 with col2:
-    st.metric("Average Daily Sales", f"{average_daily_sales:,.2f}")
+    with st.container(border=True):
+        st.metric(
+            "Average Daily Sales",
+            f"{average_daily_sales:,.2f}"
+        )
 
 with col3:
-    st.metric("Maximum Daily Sales", f"{max_daily_sales:,.0f}")
+    with st.container(border=True):
+        st.metric(
+            "Maximum Daily Sales",
+            f"{max_daily_sales:,.0f}"
+        )
 
-st.divider()
+# Historical sales chart
+with st.container(border=True):
 
-st.subheader("Historical Sales Trend")
+    st.subheader("Historical Sales Trend")
 
-st.line_chart(
-    daily_sales["target_sales"],
-    x_label="Date",
-    y_label="Sales"
-)
+    st.caption(
+        "Daily recorded sales for the selected store "
+        "and product family."
+    )
+
+    st.line_chart(
+        daily_sales["target_sales"],
+        x_label="Date",
+        y_label="Units Sold",
+        height=350
+    )
 
 st.divider()
 st.subheader("7-Day Demand Forecast")
@@ -290,22 +288,63 @@ else:
         "Predicted Sales": predictions
     }).set_index("Date")
 
-    st.line_chart(forecast_chart)
+    # Display forecast chart in a clean container
+    with st.container(border=True):
 
-    # Display detailed forecast results
+        st.subheader("Actual vs. Predicted Sales")
+
+        st.caption(
+            "Compare actual sales with Extra Trees predictions "
+            "over the selected 7-day period."
+        )
+
+        st.line_chart(
+            forecast_chart,
+            x_label="Date",
+            y_label="Units Sold",
+            height=350
+        )
+
+    # Prepare detailed forecast results
+forecast_table = forecast_chart.reset_index().copy()
+
+forecast_table["Absolute Error"] = (
+    forecast_table["Actual Sales"]
+    - forecast_table["Predicted Sales"]
+).abs()
+
+# Display forecast details in a clean container
+with st.container(border=True):
+
     st.subheader("Forecast Details")
 
-    forecast_table = forecast_chart.reset_index().copy()
-
-    forecast_table["Absolute Error"] = (
-        forecast_table["Actual Sales"]
-        - forecast_table["Predicted Sales"]
-    ).abs()
+    st.caption(
+        "Daily actual sales, predicted sales, "
+        "and absolute forecasting errors."
+    )
 
     st.dataframe(
         forecast_table.round(2),
         use_container_width=True,
-        hide_index=True
+        hide_index=True,
+        column_config={
+            "Date": st.column_config.DateColumn(
+                "Date",
+                format="YYYY-MM-DD"
+            ),
+            "Actual Sales": st.column_config.NumberColumn(
+                "Actual Sales",
+                format="%.0f"
+            ),
+            "Predicted Sales": st.column_config.NumberColumn(
+                "Predicted Sales",
+                format="%.2f"
+            ),
+            "Absolute Error": st.column_config.NumberColumn(
+                "Absolute Error",
+                format="%.2f"
+            )
+        }
     )
 
     # Calculate MAE for the selected 7-day forecast
@@ -329,16 +368,46 @@ else:
         actual_sales - seasonal_predictions
     ).mean()
 
-    # Display model comparison
+    # Display model comparison in KPI cards
     st.subheader("Model Comparison")
+
+    st.caption(
+        "Compare forecasting errors across three methods. "
+        "Lower MAE indicates better performance."
+    )
 
     col1, col2, col3 = st.columns(3)
 
     with col1:
-        st.metric("Extra Trees MAE", f"{extra_trees_mae:.2f}")
+        with st.container(border=True):
+            st.metric(
+                "Extra Trees MAE",
+                f"{extra_trees_mae:,.2f}"
+            )
 
     with col2:
-        st.metric("Naive MAE", f"{naive_mae:.2f}")
+        with st.container(border=True):
+            st.metric(
+                "Naive MAE",
+                f"{naive_mae:,.2f}"
+            )
 
     with col3:
-        st.metric("Seasonal Naive MAE", f"{seasonal_naive_mae:.2f}")
+        with st.container(border=True):
+            st.metric(
+                "Seasonal Naive MAE",
+                f"{seasonal_naive_mae:,.2f}"
+            )
+
+    # Identify the best method for the selected week
+    model_errors = {
+        "Extra Trees": extra_trees_mae,
+        "Naive": naive_mae,
+        "Seasonal Naive": seasonal_naive_mae
+    }
+
+    best_model = min(model_errors, key=model_errors.get)
+
+    st.success(
+        f"Best method for this 7-day period: {best_model}"
+    )
