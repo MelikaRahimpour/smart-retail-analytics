@@ -32,9 +32,10 @@ def load_model_artifacts():
 
 import pandas as pd
 
+# Use the lightweight demo dataset
 DATA_PATH = (
-    BASE_DIR / "data" / "processed" /
-    "forecast_features_5stores.parquet"
+    BASE_DIR / "data" / "demo" /
+    "forecast_demo_2017.parquet"
 )
 
 @st.cache_data
