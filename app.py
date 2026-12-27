@@ -47,7 +47,7 @@ model, feature_columns = load_model_artifacts()
 
 
 # Dashboard title
-st.title("📊 Smart Retail Analytics & Demand Forecasting")
+st.title("Smart Retail Analytics & Demand Forecasting")
 
 st.write(
     "An interactive dashboard for retail sales analysis "
@@ -168,6 +168,11 @@ st.line_chart(
 
 st.divider()
 st.subheader("7-Day Demand Forecast")
+st.caption(
+    "Historical backtesting on the held-out 2017 test period. "
+    "Predictions are compared with actual recorded sales. "
+    "This is not a live future forecast."
+)
 
 # Find forecast origins that have all seven horizons
 # Use the held-out 2017 test period for backtesting
@@ -175,6 +180,7 @@ test_period_data = filtered_data[
     (filtered_data["forecast_origin"] > pd.Timestamp("2017-04-30")) &
     (filtered_data["date"] > pd.Timestamp("2017-04-30"))
 ].copy()
+
 
 # Count forecasting horizons for each origin
 available_origins = (
@@ -195,7 +201,8 @@ else:
     selected_origin = st.selectbox(
         "Select Forecast Origin",
         options=available_origins,
-        index=len(available_origins) - 1
+        index=len(available_origins) - 1,
+        format_func=lambda date: date.strftime("%Y-%m-%d")
     )
 
     forecast_rows = (
@@ -205,6 +212,43 @@ else:
         .sort_values("horizon")
         .copy()
     )
+
+    # Find the same weekdays from the previous week
+    forecast_rows["previous_week_date"] = (
+        forecast_rows["date"] - pd.Timedelta(days=7)
+    )
+
+    # Get historical sales available at forecast origin
+    historical_sales = (
+        daily_sales
+        .reset_index()
+    )
+
+    historical_sales = historical_sales[
+        historical_sales["date"] <= selected_origin
+    ]
+
+    # Match previous-week dates with historical sales
+    forecast_rows = forecast_rows.merge(
+        historical_sales.rename(
+            columns={
+                "date": "previous_week_date",
+                "target_sales": "seasonal_naive_prediction"
+            }
+        ),
+        on="previous_week_date",
+        how="left"
+    )
+
+    # Check for missing historical sales
+    if forecast_rows["seasonal_naive_prediction"].isna().any():
+        st.error("Missing historical sales for Seasonal Naive.")
+        st.stop()
+
+    # Prepare Seasonal Naive predictions
+    seasonal_predictions = forecast_rows[
+        "seasonal_naive_prediction"
+    ].to_numpy()
 
 
     safe_feature_cols = [
@@ -233,6 +277,11 @@ else:
     predictions = model.predict(model_features)
     predictions = predictions.clip(min=0)
 
+    # Naive baseline: predict the last observed sales
+    baseline_predictions = forecast_rows[
+        "sales_at_origin"
+    ].to_numpy()
+
     # Prepare the chart
     forecast_chart = pd.DataFrame({
         "Date": forecast_rows["date"].to_numpy(),
@@ -257,3 +306,38 @@ else:
         use_container_width=True,
         hide_index=True
     )
+
+    # Calculate MAE for the selected 7-day forecast
+    selected_mae = forecast_table["Absolute Error"].mean()
+
+    st.metric(
+        "Selected 7-Day MAE",
+        f"{selected_mae:.2f}"
+    )
+
+    # Calculate MAE for all three forecasting methods
+    actual_sales = forecast_rows["target_sales"].to_numpy()
+
+    extra_trees_mae = abs(actual_sales - predictions).mean()
+
+    naive_mae = abs(
+        actual_sales - baseline_predictions
+    ).mean()
+
+    seasonal_naive_mae = abs(
+        actual_sales - seasonal_predictions
+    ).mean()
+
+    # Display model comparison
+    st.subheader("Model Comparison")
+
+    col1, col2, col3 = st.columns(3)
+
+    with col1:
+        st.metric("Extra Trees MAE", f"{extra_trees_mae:.2f}")
+
+    with col2:
+        st.metric("Naive MAE", f"{naive_mae:.2f}")
+
+    with col3:
+        st.metric("Seasonal Naive MAE", f"{seasonal_naive_mae:.2f}")
