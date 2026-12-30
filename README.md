@@ -145,22 +145,22 @@ Open the local URL displayed in the terminal, usually:
 
 Explore historical sales trends and key retail performance metrics.
 
-![Dashboard Overview](assets/dashboard_overview_1.png)
+![Dashboard Overview](assets/Dashboard_Overview_1.png)
 
 ### Demand Forecasting
 
 Visualize 7-day demand forecasts and compare predicted sales with actual sales.
 
-![Demand Forecast](assets/dashboard_overview_2.png)
+![Demand Forecast](assets/Dashboard_Overview_2.png)
 
 ### Forecast Details
 
 Inspect daily sales predictions and absolute forecasting errors.
 
-![Forecast Details](assets/forecast_details.png)
+![Forecast Details](assets/Forecast_Details.png)
 
 ### Model Comparison
 
 Compare the forecasting performance of Extra Trees, Naive, and Seasonal Naive methods.
 
-![Model Comparison](assets/model_comparison.png)
+![Model Comparison](assets/Model_Comparison.png)
