@@ -9,8 +9,19 @@ data/
 # Python
 __pycache__/
 *.pyc
+
+# Environment files
 .env
 .venv/
+.venv_test/
+venv/
+
+# Logs
+*.log
+
+# System and editor files
+.DS_Store
+.vscode/
 
 # Models
 models/*.pkl
